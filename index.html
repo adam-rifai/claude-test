@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Image2PDF - Convert Images to PDF</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+          Oxygen, Ubuntu, Cantarell, sans-serif;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+      }
+
+      .container {
+        background: white;
+        border-radius: 20px;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        max-width: 800px;
+        width: 100%;
+        padding: 40px;
+      }
+
+      .header {
+        text-align: center;
+        margin-bottom: 30px;
+      }
+
+      .header h1 {
+        color: #333;
+        font-size: 2.5em;
+        margin-bottom: 10px;
+      }
+
+      .header p {
+        color: #666;
+        font-size: 1.1em;
+      }
+
+      .upload-area {
+        border: 3px dashed #667eea;
+        border-radius: 15px;
+        padding: 50px 20px;
+        text-align: center;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        margin-bottom: 30px;
+      }
+
+      .upload-area:hover {
+        background: #f8f9ff;
+        border-color: #764ba2;
+      }
+
+      .upload-area.dragover {
+        background: #f0f3ff;
+        border-color: #764ba2;
+        transform: scale(1.02);
+      }
+
+      .upload-icon {
+        font-size: 4em;
+        margin-bottom: 20px;
+      }
+
+      .upload-text {
+        color: #555;
+        font-size: 1.2em;
+        margin-bottom: 10px;
+      }
+
+      .upload-subtext {
+        color: #888;
+        font-size: 0.9em;
+      }
+
+      input[type="file"] {
+        display: none;
+      }
+
+      .image-list {
+        margin: 20px 0;
+        max-height: 300px;
+        overflow-y: auto;
+      }
+
+      .image-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 15px;
+        background: #f8f9fa;
+        border-radius: 10px;
+        margin-bottom: 10px;
+      }
+
+      .image-info {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        flex: 1;
+      }
+
+      .image-thumb {
+        width: 50px;
+        height: 50px;
+        object-fit: cover;
+        border-radius: 5px;
+      }
+
+      .image-name {
+        color: #333;
+        font-weight: 500;
+      }
+
+      .remove-btn {
+        background: #ff4757;
+        color: white;
+        border: none;
+        padding: 8px 15px;
+        border-radius: 5px;
+        cursor: pointer;
+        font-size: 0.9em;
+        transition: background 0.3s ease;
+      }
+
+      .remove-btn:hover {
+        background: #ff3838;
+      }
+
+      .controls {
+        display: flex;
+        gap: 15px;
+        justify-content: center;
+        flex-wrap: wrap;
+      }
+
+      .btn {
+        padding: 15px 40px;
+        border: none;
+        border-radius: 10px;
+        font-size: 1.1em;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s ease;
+      }
+
+      .btn-primary {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+      }
+
+      .btn-primary:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+      }
+
+      .btn-primary:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+        transform: none;
+      }
+
+      .btn-secondary {
+        background: #e0e0e0;
+        color: #555;
+      }
+
+      .btn-secondary:hover {
+        background: #d0d0d0;
+      }
+
+      .empty-state {
+        text-align: center;
+        color: #999;
+        padding: 20px;
+        display: none;
+      }
+
+      .footer {
+        text-align: center;
+        margin-top: 30px;
+        color: #888;
+        font-size: 0.9em;
+      }
+
+      @media (max-width: 600px) {
+        .container {
+          padding: 20px;
+        }
+
+        .header h1 {
+          font-size: 2em;
+        }
+
+        .btn {
+          padding: 12px 30px;
+          font-size: 1em;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <div class="header">
+        <h1>📄 Image2PDF</h1>
+        <p>Convert your images to PDF instantly. No uploads, 100% private.</p>
+      </div>
+
+      <div class="upload-area" id="uploadArea">
+        <div class="upload-icon">🖼️</div>
+        <div class="upload-text">Click to upload or drag & drop</div>
+        <div class="upload-subtext">
+          PNG, JPG supported • Multiple images allowed
+        </div>
+        <input
+          type="file"
+          id="fileInput"
+          accept="image/png,image/jpeg,image/jpg"
+          multiple
+        />
+      </div>
+
+      <div class="image-list" id="imageList"></div>
+
+      <div class="controls">
+        <button class="btn btn-secondary" id="clearBtn" style="display: none">
+          Clear All
+        </button>
+        <button class="btn btn-primary" id="convertBtn" disabled>
+          Convert to PDF
+        </button>
+      </div>
+
+      <div class="footer">
+        All processing happens in your browser. Your images never leave your
+        device.
+      </div>
+    </div>
+
+    <script>
+      const { jsPDF } = window.jspdf;
+
+      const uploadArea = document.getElementById("uploadArea");
+      const fileInput = document.getElementById("fileInput");
+      const imageList = document.getElementById("imageList");
+      const convertBtn = document.getElementById("convertBtn");
+      const clearBtn = document.getElementById("clearBtn");
+
+      let images = [];
+
+      // Click to upload
+      uploadArea.addEventListener("click", () => fileInput.click());
+
+      // File input change
+      fileInput.addEventListener("change", (e) => {
+        handleFiles(e.target.files);
+      });
+
+      // Drag and drop
+      uploadArea.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        uploadArea.classList.add("dragover");
+      });
+
+      uploadArea.addEventListener("dragleave", () => {
+        uploadArea.classList.remove("dragover");
+      });
+
+      uploadArea.addEventListener("drop", (e) => {
+        e.preventDefault();
+        uploadArea.classList.remove("dragover");
+        handleFiles(e.dataTransfer.files);
+      });
+
+      function handleFiles(files) {
+        const validFiles = Array.from(files).filter(
+          (file) =>
+            file.type === "image/png" ||
+            file.type === "image/jpeg" ||
+            file.type === "image/jpg"
+        );
+
+        validFiles.forEach((file) => {
+          const reader = new FileReader();
+          reader.onload = (e) => {
+            images.push({
+              name: file.name,
+              data: e.target.result,
+            });
+            updateImageList();
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+
+      function updateImageList() {
+        if (images.length === 0) {
+          imageList.innerHTML = "";
+          convertBtn.disabled = true;
+          clearBtn.style.display = "none";
+          return;
+        }
+
+        imageList.innerHTML = images
+          .map(
+            (img, index) => `
+                <div class="image-item">
+                    <div class="image-info">
+                        <img src="${img.data}" class="image-thumb" alt="${img.name}">
+                        <span class="image-name">${img.name}</span>
+                    </div>
+                    <button class="remove-btn" onclick="removeImage(${index})">Remove</button>
+                </div>
+            `
+          )
+          .join("");
+
+        convertBtn.disabled = false;
+        clearBtn.style.display = "block";
+      }
+
+      function removeImage(index) {
+        images.splice(index, 1);
+        updateImageList();
+      }
+
+      clearBtn.addEventListener("click", () => {
+        images = [];
+        fileInput.value = "";
+        updateImageList();
+      });
+
+      convertBtn.addEventListener("click", async () => {
+        if (images.length === 0) return;
+
+        convertBtn.disabled = true;
+        convertBtn.textContent = "Converting...";
+
+        try {
+          const pdf = new jsPDF();
+
+          for (let i = 0; i < images.length; i++) {
+            const img = images[i];
+
+            // Create an image element to get dimensions
+            const imgElement = new Image();
+            imgElement.src = img.data;
+
+            await new Promise((resolve) => {
+              imgElement.onload = resolve;
+            });
+
+            const imgWidth = imgElement.width;
+            const imgHeight = imgElement.height;
+
+            // Calculate PDF dimensions (A4 size: 210mm x 297mm)
+            const pdfWidth = 210;
+            const pdfHeight = 297;
+
+            // Calculate scaling to fit image on page while maintaining aspect ratio
+            const ratio = Math.min(pdfWidth / imgWidth, pdfHeight / imgHeight);
+            const scaledWidth = imgWidth * ratio;
+            const scaledHeight = imgHeight * ratio;
+
+            // Center the image
+            const x = (pdfWidth - scaledWidth) / 2;
+            const y = (pdfHeight - scaledHeight) / 2;
+
+            if (i > 0) {
+              pdf.addPage();
+            }
+
+            pdf.addImage(img.data, "JPEG", x, y, scaledWidth, scaledHeight);
+          }
+
+          // Download the PDF
+          pdf.save("converted-images.pdf");
+
+          convertBtn.textContent = "Convert to PDF";
+          convertBtn.disabled = false;
+        } catch (error) {
+          alert("Error converting images to PDF. Please try again.");
+          convertBtn.textContent = "Convert to PDF";
+          convertBtn.disabled = false;
+        }
+      });
+    </script>
+  </body>
+</html>
